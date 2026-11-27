@@ -1,0 +1,10 @@
+{
+  "slug": "55dcd76b-860c-42a9-a5c4-67cfd15a73cc",
+  "url": "https://claude.ai/artifact/BbxSaPGKnXvJ3Tpne3C2uh",
+  "title": "Calculadora de Edad",
+  "build": "npm run build:artifact",
+  "outDir": "dist/artifact",
+  "publish": ["index.html", "assets/*"],
+  "capabilities": { "downloads": true },
+  "sync": "El repo es la fuente de verdad. Para sincronizar: git pull, npm install, npm run build:artifact, comparar los sha256 de dist/artifact con list_files del artefacto y, si difieren, publish_files (mode replace, label main@<commit>) con index.html y assets/*. Cualquier cambio se hace primero en el repo (commit + push) y después se republica."
+}
