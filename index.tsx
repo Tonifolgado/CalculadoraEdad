@@ -410,6 +410,8 @@ const convertedYearsEl = document.getElementById('converted-years') as HTMLSpanE
 const conversionDetail = document.getElementById('conversion-detail') as HTMLParagraphElement | null;
 const conversionError = document.getElementById('conversion-error') as HTMLParagraphElement | null;
 
+const DAYS_PER_YEAR = 365.2425;
+const WEEKS_PER_YEAR = 365.2425 / 7;         // 52.18
 const HOURS_PER_YEAR = 365.2425 * 24;        // 8765.82
 const MONTHS_PER_YEAR = 12;
 const MINUTES_PER_YEAR = 365.2425 * 24 * 60; // 525,949.2
@@ -443,6 +445,14 @@ function convertTimeToYears() {
         case 'hours':
             years = value / HOURS_PER_YEAR;
             detailText = `${value.toLocaleString('es-ES')} h ÷ ${HOURS_PER_YEAR.toFixed(2)} h/año`;
+            break;
+        case 'days':
+            years = value / DAYS_PER_YEAR;
+            detailText = `${value.toLocaleString('es-ES')} días ÷ ${DAYS_PER_YEAR.toFixed(2)} días/año`;
+            break;
+        case 'weeks':
+            years = value / WEEKS_PER_YEAR;
+            detailText = `${value.toLocaleString('es-ES')} semanas ÷ ${WEEKS_PER_YEAR.toFixed(2)} semanas/año`;
             break;
         case 'months':
             years = value / MONTHS_PER_YEAR;
