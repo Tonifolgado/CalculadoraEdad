@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:artifact": "vite build --base ./ --outDir dist/artifact --emptyOutDir",
     "preview": "vite preview"
   },
   "dependencies": {

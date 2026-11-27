@@ -208,7 +208,44 @@ function calculateAge() {
 downloadPdfBtn?.addEventListener('click', exportToPdf);
 downloadTxtBtn?.addEventListener('click', exportToText);
 
-function exportToText() {
+// Dentro del artefacto de Claude las descargas directas están bloqueadas y se usa
+// su capacidad "downloads". Fuera del artefacto window.claude no existe y se
+// descarga como siempre.
+interface ClaudeDownloads {
+    save(request: { filename: string; data: Blob }): Promise<unknown>;
+}
+const claudeRuntime = (window as { claude?: { use(name: string): Promise<unknown> } }).claude;
+const claudeDownloads: Promise<ClaudeDownloads | null> = claudeRuntime
+    ? claudeRuntime.use('downloads').then((d) => d as ClaudeDownloads | null, () => null)
+    : Promise.resolve(null);
+
+/** Guarda el archivo. Devuelve false si no se guardó (p. ej. el usuario canceló). */
+async function saveFile(filename: string, blob: Blob): Promise<boolean> {
+    const downloads = await claudeDownloads;
+    if (downloads) {
+        try {
+            await downloads.save({ filename, data: blob });
+            return true;
+        } catch (err) {
+            if ((err as { code?: string })?.code !== 'declined') {
+                console.error('Error al guardar el archivo:', err);
+            }
+            return false;
+        }
+    }
+
+    const downloadUrl = URL.createObjectURL(blob);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = downloadUrl;
+    downloadLink.download = filename;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    URL.revokeObjectURL(downloadUrl);
+    return true;
+}
+
+async function exportToText() {
     if (!currentMetrics || !currentBirthdateValue) {
         showToast('Introduce y calcula primero tu fecha de nacimiento.', true);
         return;
@@ -246,19 +283,15 @@ function exportToText() {
 
     const content = lines.join('\n');
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const downloadUrl = URL.createObjectURL(blob);
-    const downloadLink = document.createElement('a');
-    downloadLink.href = downloadUrl;
-    downloadLink.download = `calculo_edad_${currentBirthdateValue}.txt`;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-    URL.revokeObjectURL(downloadUrl);
 
-    showToast('¡Archivo TXT descargado con éxito!');
+    if (await saveFile(`calculo_edad_${currentBirthdateValue}.txt`, blob)) {
+        showToast('¡Archivo TXT descargado con éxito!');
+    } else {
+        showToast('No se ha guardado el archivo TXT.', true);
+    }
 }
 
-function exportToPdf() {
+async function exportToPdf() {
     if (!currentMetrics || !currentBirthdateValue) {
         showToast('Introduce y calcula primero tu fecha de nacimiento.', true);
         return;
@@ -357,8 +390,11 @@ function exportToPdf() {
         doc.text('Generado con Calculadora de Edad', 14, 285);
         doc.text('Página 1 de 1', 180, 285);
 
-        doc.save(`calculo_edad_${currentBirthdateValue}.pdf`);
-        showToast('¡Documento PDF descargado con éxito!');
+        if (await saveFile(`calculo_edad_${currentBirthdateValue}.pdf`, doc.output('blob'))) {
+            showToast('¡Documento PDF descargado con éxito!');
+        } else {
+            showToast('No se ha guardado el documento PDF.', true);
+        }
     } catch (err) {
         console.error('Error al generar PDF:', err);
         showToast('Error al generar el PDF. Puedes descargar en TXT.', true);
